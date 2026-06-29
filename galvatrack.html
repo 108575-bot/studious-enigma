@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GalvaTrack – Rastreamento Industrial em Tempo Real</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --zinc:    #1a2332;
+    --zinc-mid:#243040;
+    --zinc-light:#2e3f54;
+    --steel:   #3a6fa8;
+    --steel-bright: #4d8fd4;
+    --arc:     #00d4aa;
+    --arc-dim: #00a882;
+    --chrome:  #e8eef4;
+    --chrome-dim: #9ab0c4;
+    --heat:    #ff7a35;
+    --text:    #d4e4f0;
+    --text-dim:#7a9ab8;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    background: var(--zinc);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── HERO ──────────────────────────────── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* molten zinc ripple background */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 110%, rgba(0,212,170,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 20% 0%,   rgba(61,111,168,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 80% 5%,   rgba(255,122,53,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* animated scan line */
+  .scanline {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--arc), transparent);
+    animation: scan 4s ease-in-out infinite;
+    opacity: 0.5;
+  }
+  @keyframes scan {
+    0%   { transform: translateY(0); opacity: 0; }
+    10%  { opacity: 0.5; }
+    90%  { opacity: 0.5; }
+    100% { transform: translateY(100vh); opacity: 0; }
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .logo-icon {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--arc), var(--steel-bright));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 0 24px rgba(0,212,170,0.4);
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    text-align: left;
+  }
+  .logo-text .brand {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--chrome-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .logo-text .product {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--arc);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 6vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    max-width: 720px;
+    margin-bottom: 1.2rem;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--arc);
+  }
+
+  .hero p {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    color: var(--chrome-dim);
+    max-width: 540px;
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-bottom: 3rem;
+  }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.3rem 0.75rem;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .tag-arc  { background: rgba(0,212,170,0.12); color: var(--arc);  border: 1px solid rgba(0,212,170,0.3); }
+  .tag-steel{ background: rgba(77,143,212,0.12); color: var(--steel-bright); border: 1px solid rgba(77,143,212,0.3); }
+  .tag-heat { background: rgba(255,122,53,0.12); color: var(--heat); border: 1px solid rgba(255,122,53,0.3); }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--arc);
+    color: var(--zinc);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0.85rem 2rem;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px rgba(0,212,170,0.35);
+  }
+  .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,212,170,0.45); }
+
+  /* ─── PIPELINE TRACKER ─────────────────── */
+  .tracker-section {
+    padding: 4rem 1.5rem;
+    background: var(--zinc-mid);
+    position: relative;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--arc);
+    margin-bottom: 0.5rem;
+  }
+  .section-title {
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.75rem;
+  }
+  .section-sub {
+    color: var(--chrome-dim);
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 520px;
+    margin-bottom: 3rem;
+  }
+
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 640px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .pipe-step {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    position: relative;
+  }
+
+  .pipe-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    width: 40px;
+  }
+
+  .pipe-dot {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+  }
+  .pipe-dot.done   { background: var(--arc);  box-shadow: 0 0 16px rgba(0,212,170,0.5); }
+  .pipe-dot.active { background: var(--heat); box-shadow: 0 0 16px rgba(255,122,53,0.5); animation: pulse 1.5s ease-in-out infinite; }
+  .pipe-dot.pending{ background: var(--zinc-light); border: 2px solid var(--zinc-light); }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 16px rgba(255,122,53,0.5); }
+    50%       { box-shadow: 0 0 28px rgba(255,122,53,0.8); }
+  }
+
+  .pipe-line {
+    width: 2px;
+    flex: 1;
+    min-height: 40px;
+  }
+  .pipe-line.done    { background: var(--arc); }
+  .pipe-line.pending { background: var(--zinc-light); }
+
+  .pipe-content {
+    padding-bottom: 2.5rem;
+    flex: 1;
+  }
+  .pipe-content:last-child { padding-bottom: 0; }
+
+  .pipe-title {
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin-bottom: 0.3rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-top: 0.5rem;
+  }
+  .pipe-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+  }
+  .badge-done   { background: rgba(0,212,170,0.15); color: var(--arc); }
+  .badge-active { background: rgba(255,122,53,0.15); color: var(--heat); }
+  .badge-wait   { background: rgba(58,111,168,0.15); color: var(--chrome-dim); }
+
+  .pipe-desc {
+    font-size: 0.88rem;
+    color: var(--chrome-dim);
+    line-height: 1.5;
+  }
+  .pipe-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-top: 0.25rem;
+  }
+
+  /* ─── FEATURE CARDS ────────────────────── */
+  .features-section {
+    padding: 4rem 1.5rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .feat-card {
+    background: var(--zinc-mid);
+    border: 1px solid rgba(58,111,168,0.2);
+    border-radius: 12px;
+    padding: 1.75rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .feat-card:hover {
+    border-color: rgba(0,212,170,0.35);
+    transform: translateY(-3px);
+  }
+
+  .feat-icon {
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+  }
+  .feat-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    color: var(--chrome);
+  }
+  .feat-desc {
+    font-size: 0.88rem;
+    color: var(--chrome-dim);
+    line-height: 1.55;
+  }
+
+  /* ─── SERVICES ROW ─────────────────────── */
+  .services-section {
+    padding: 4rem 1.5rem;
+    background: var(--zinc-mid);
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .svc-card {
+    border-radius: 12px;
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .svc-card.zinc-fire { background: linear-gradient(135deg, #1a3a2a, #0e2218); border: 1px solid rgba(0,212,170,0.2); }
+  .svc-card.electro   { background: linear-gradient(135deg, #1a2a3a, #0e1822); border: 1px solid rgba(77,143,212,0.2); }
+  .svc-card.chrome    { background: linear-gradient(135deg, #2a2030, #180e22); border: 1px solid rgba(180,130,255,0.2); }
+
+  .svc-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+  .svc-title { font-weight: 700; font-size: 1rem; margin-bottom: 0.4rem; color: var(--chrome); }
+  .svc-sub { font-size: 0.8rem; color: var(--chrome-dim); line-height: 1.5; }
+
+  /* ─── QRCODE HINT ──────────────────────── */
+  .info-bar {
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    border-top: 1px solid rgba(58,111,168,0.15);
+  }
+  .info-bar p {
+    font-size: 0.88rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+  .info-bar strong { color: var(--arc); }
+
+  /* ─── FOOTER ────────────────────────────── */
+  footer {
+    padding: 2rem 1.5rem;
+    text-align: center;
+    border-top: 1px solid rgba(58,111,168,0.12);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+
+  /* ─── RESPONSIVE ────────────────────────── */
+  @media (max-width: 480px) {
+    .logo-text .product { font-size: 1.5rem; }
+    .hero h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="logo-row">
+    <div class="logo-icon">⚡</div>
+    <div class="logo-text">
+      <div class="brand">GalvaEre</div>
+      <div class="product">GalvaTrack</div>
+    </div>
+  </div>
+
+  <h1>Sua peça em tempo real,<br><em>do jateamento à entrega</em></h1>
+
+  <p>Rastreamento preditivo para a galvanização industrial. Saiba exatamente onde está sua estrutura, a cada minuto do processo.</p>
+
+  <div class="tag-row">
+    <span class="tag tag-arc">RFID + QR Industrial</span>
+    <span class="tag tag-steel">Portal Web & App</span>
+    <span class="tag tag-heat">Tempo Real</span>
+  </div>
+
+  <a class="cta-btn" href="#tracker">▶ Ver rastreamento ao vivo</a>
+</section>
+
+<!-- TRACKER DEMO -->
+<section class="tracker-section" id="tracker">
+  <div style="max-width:640px; margin:0 auto;">
+    <div class="section-label">// status.live</div>
+    <h2 class="section-title">Rastreamento de Peça</h2>
+    <p class="section-sub">
+      Estrutura <strong style="color:var(--chrome); font-family:'JetBrains Mono',monospace;">#GT-2024-0042</strong> — Suporte de implemento agrícola · Cercena Implementos
+    </p>
+
+    <div class="pipeline">
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot done">✓</div>
+          <div class="pipe-line done"></div>
+        </div>
+        <div class="pipe-content">
+          <div class="pipe-title">Coleta e Identificação <span class="pipe-badge badge-done">Concluído</span></div>
+          <div class="pipe-desc">Peça recebida, pesada (420 kg) e etiqueta RFID ativada. Dados registrados no sistema.</div>
+          <div class="pipe-time">08/06 · 07h42</div>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot done">✓</div>
+          <div class="pipe-line done"></div>
+        </div>
+        <div class="pipe-content">
+          <div class="pipe-title">Jateamento Abrasivo <span class="pipe-badge badge-done">Concluído</span></div>
+          <div class="pipe-desc">Limpeza de óxidos e carepa. Rugosidade Sa 2½ atingida. Superfície aprovada no inspeção visual.</div>
+          <div class="pipe-time">08/06 · 10h15</div>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot done">✓</div>
+          <div class="pipe-line done"></div>
+        </div>
+        <div class="pipe-content">
+          <div class="pipe-title">Decapagem Química <span class="pipe-badge badge-done">Concluído</span></div>
+          <div class="pipe-desc">Banho ácido controlado. pH e tempo de imersão dentro dos parâmetros ABNT NBR 6323.</div>
+          <div class="pipe-time">08/06 · 13h30</div>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot active">🔥</div>
+          <div class="pipe-line pending"></div>
+        </div>
+        <div class="pipe-content">
+          <div class="pipe-title">Banho de Zinco – 455 °C <span class="pipe-badge badge-active">Em andamento</span></div>
+          <div class="pipe-desc">Galvanização a fogo em andamento. Temperatura: 455 °C · Espessura estimada: 85 µm. Previsão de saída: ~40 min.</div>
+          <div class="pipe-time">08/06 · 15h10 → 15h50</div>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot pending">○</div>
+          <div class="pipe-line pending"></div>
+        </div>
+        <div class="pipe-content">
+          <div class="pipe-title">Controle de Qualidade <span class="pipe-badge badge-wait">Aguardando</span></div>
+          <div class="pipe-desc">Medição de espessura por indução magnética e teste de aderência. Emissão do laudo técnico.</div>
+          <div class="pipe-time">Previsão: 08/06 · 16h10</div>
+        </div>
+      </div>
+
+      <div class="pipe-step">
+        <div class="pipe-left">
+          <div class="pipe-dot pending">○</div>
+          <div class="pipe-line pending" style="min-height:0;"></div>
+        </div>
+        <div class="pipe-content">
+          <div class="pipe-title">Pronto para Retirada <span class="pipe-badge badge-wait">Aguardando</span></div>
+          <div class="pipe-desc">Notificação automática por WhatsApp e e-mail enviada assim que liberado.</div>
+          <div class="pipe-time">Previsão: 08/06 · 17h00</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section">
+  <div style="max-width:900px; margin:0 auto;">
+    <div class="section-label">// por que o GalvaTrack</div>
+    <h2 class="section-title">O fim do "como está minha peça?"</h2>
+    <p class="section-sub">A indústria metal-mecânica ainda é analógica. O GalvaTrack muda isso.</p>
+
+    <div class="features-grid">
+      <div class="feat-card">
+        <div class="feat-icon">📡</div>
+        <div class="feat-title">RFID & QR Industrial</div>
+        <div class="feat-desc">Cada peça recebe uma etiqueta resistente logo na coleta. Leitura automática a cada etapa do processo produtivo.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">📱</div>
+        <div class="feat-title">Portal Web e App</div>
+        <div class="feat-desc">Acompanhe pelo celular ou computador, como você rastreia uma entrega. Sem ligar, sem e-mail, sem espera.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">📊</div>
+        <div class="feat-title">Previsão Inteligente</div>
+        <div class="feat-desc">Algoritmo preditivo informa o horário de conclusão com precisão, permitindo programar sua linha de montagem.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔔</div>
+        <div class="feat-title">Alertas Automáticos</div>
+        <div class="feat-desc">Notificação por WhatsApp e e-mail quando sua peça entra em cada etapa — e quando está pronta para retirada.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">📋</div>
+        <div class="feat-title">Laudo Digital</div>
+        <div class="feat-desc">Relatório técnico com espessura de camada, temperatura e conformidade com ISO 1461 disponível ao fim do processo.</div>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔐</div>
+        <div class="feat-title">Acesso por Empresa</div>
+        <div class="feat-desc">Cada cliente visualiza apenas suas peças. Histórico completo de todos os pedidos em um único painel.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="services-section">
+  <div style="max-width:900px; margin:0 auto;">
+    <div class="section-label">// serviços GalvaEre</div>
+    <h2 class="section-title">Tratamento de superfície<br>para peças de grande porte</h2>
+    <p class="section-sub" style="margin-bottom:2.5rem;">Única empresa em Erechim/RS com infraestrutura dedicada a estruturas industriais de grande porte.</p>
+
+    <div class="services-grid">
+      <div class="svc-card zinc-fire">
+        <div class="svc-icon">🔥</div>
+        <div class="svc-title">Galvanização a Fogo</div>
+        <div class="svc-sub">Imersão em zinco fundido a 455 °C. Liga metalúrgica ultra-resistente. Tanques até 12 m. Conforme ISO 1461.</div>
+      </div>
+      <div class="svc-card electro">
+        <div class="svc-icon">⚡</div>
+        <div class="svc-title">Zincagem Eletrolítica</div>
+        <div class="svc-sub">Acabamentos branco, amarelo e preto. Precisão dimensional para componentes mecânicos. Conformidade ABNT.</div>
+      </div>
+      <div class="svc-card chrome">
+        <div class="svc-icon">💎</div>
+        <div class="svc-title">Cromagem Industrial</div>
+        <div class="svc-sub">Cromo duro para resistência ao desgaste. Cromo decorativo para estética premium. Trivalente: ecologicamente seguro.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INFO BAR -->
+<div class="info-bar">
+  <p>
+    <strong>GalvaEre Galvanização</strong> — Erechim / RS<br>
+    Projeto Integrador · Engenharia Mecânica · URI Erechim · 2026<br>
+    <em style="font-size:0.8rem; color: var(--text-dim);">Esta página foi acessada via QR Code do seminário acadêmico</em>
+  </p>
+</div>
+
+<footer>
+  <p>GalvaEre Galvanização, Zincagem e Cromagem · Erechim, RS · Brasil</p>
+  <p style="margin-top:0.4rem;">GalvaTrack © 2026 — Rastreamento Industrial em Tempo Real</p>
+</footer>
+
+</body>
+</html>
